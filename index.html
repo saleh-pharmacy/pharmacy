@@ -97,14 +97,6 @@ footer{border-top:1px solid var(--line);padding-block:26px;color:var(--muted);fo
   <div class="eyebrow">جديد الصيدلية</div>
   <h2>الإعلانات والعروض</h2>
   <div class="ads-grid" id="adsList"></div>
-  <form class="admin" id="adForm" hidden>
-    <h3>نزّل إعلان جديد (الجزء ده ظاهر ليك انت بس)</h3>
-    <label>عنوان الإعلان<input id="adTitle" maxlength="80" required></label>
-    <label>التفاصيل<textarea id="adText" rows="3" maxlength="500"></textarea></label>
-    <label>صورة (اختياري)<input id="adImg" type="file" accept="image/*"></label>
-    <button class="btn btn-cta" id="adSend" type="submit">انشر الإعلان</button>
-    <p id="adMsg" role="status"></p>
-  </form>
 </div></section>
 
 <section><div class="wrap">
@@ -146,12 +138,7 @@ footer{border-top:1px solid var(--line);padding-block:26px;color:var(--muted);fo
 </div></section>
 
 <footer><div class="wrap">صيدلية صالح احمد سيد · الأكراد، الفتح، أسيوط</div></footer></div>
-<script type="application/json" id="ads-data">[]</script>
 <script id="main">
-var SHELL={skel:"<!doctype html><html><head><meta charset=utf8><meta name=viewport content=\"width=device-width,initial-scale=1,viewport-fit=cover\"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}<\/style><\/head><body>",
-  head:["title",'meta[name="claude:search"]','meta[name="claude:viewport-fit-sides"]','link[href*="fonts.googleapis"]',"#st"].map(function(q){return document.querySelector(q).outerHTML}).join("\n"),
-  app:document.getElementById("app").outerHTML,
-  js:document.getElementById("main").textContent};
 // Fill these two values and republish. A field left empty stays hidden.
 var PHONE = "201038952528";
 var HOURS = "يومياً من 10 صباحاً حتى 12 منتصف الليل";
@@ -170,66 +157,27 @@ var HOURS = "يومياً من 10 صباحاً حتى 12 منتصف الليل";
   }
   document.getElementById("map").href = "https://maps.app.goo.gl/mi3EHPD3pBqdgZtJ8";
 })();
-(async function(){
-  var section=document.getElementById("ads"), list=document.getElementById("adsList"),
-      form=document.getElementById("adForm"), msg=document.getElementById("adMsg"),
-      send=document.getElementById("adSend");
-  var ADS=[]; try{ADS=JSON.parse(document.getElementById("ads-data").textContent)}catch(e){}
-  var artifact=null, canEdit=false, busy=false;
 
-  function el(tag,text,cls){var n=document.createElement(tag); if(text)n.textContent=text; if(cls)n.className=cls; return n}
-  function render(){
-    list.textContent="";
-    ADS.forEach(function(a,i){
-      var c=el("article","","card");
-      if(a.img && a.img.indexOf("data:image/jpeg;base64,")===0){var m=el("img"); m.src=a.img; m.alt=a.title; c.appendChild(m)}
-      c.appendChild(el("h3",a.title));
-      if(a.text)c.appendChild(el("p",a.text));
-      c.appendChild(el("span",a.date,"date"));
-      if(canEdit){
-        var d=el("button","امسح الإعلان","btn del"); d.type="button"; var armed=false;
-        d.onclick=function(){ if(!armed){armed=true; d.textContent="دوس تاني للتأكيد"; return}
-          save(ADS.filter(function(_,j){return j!==i})) };
-        c.appendChild(d);
-      }
-      list.appendChild(c);
-    });
-    section.hidden=!ADS.length && !canEdit;
-  }
-  async function save(next){
-    if(busy)return; busy=true; send.disabled=true; msg.textContent="جاري الحفظ...";
-    var json=JSON.stringify(next).replace(/</g,"\\u003c");
-    var html=SHELL.skel+"\n"+SHELL.head+"\n"+SHELL.app+'\n<script type="application/json" id="ads-data">'+json+'<\/script>\n<script id="main">'+SHELL.js+'<\/script>\n</body></html>';
-    try{ await artifact.publish(html); msg.textContent="تم الحفظ" }
-    catch(e){ msg.textContent="الحفظ ما تمش، حدّث الصفحة وجرب تاني."; busy=false; send.disabled=false }
-  }
-  function shrink(file){
-    return new Promise(function(ok,no){
-      var r=new FileReader(); r.onerror=no;
-      r.onload=function(){var im=new Image(); im.onerror=no;
-        im.onload=function(){var k=Math.min(1,1000/Math.max(im.width,im.height)), c=document.createElement("canvas");
-          c.width=Math.round(im.width*k); c.height=Math.round(im.height*k);
-          var x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height); x.drawImage(im,0,0,c.width,c.height);
-          ok(c.toDataURL("image/jpeg",0.75))};
-        im.src=r.result};
-      r.readAsDataURL(file);
-    });
-  }
-  form.onsubmit=async function(ev){
-    ev.preventDefault();
-    var title=document.getElementById("adTitle").value.trim(); if(!title||busy)return;
-    if(ADS.length>=8){msg.textContent="أقصى عدد 8 إعلانات، امسح واحد قديم الأول.";return}
-    var f=document.getElementById("adImg").files[0], img="";
-    if(f){try{img=await shrink(f)}catch(e){msg.textContent="الصورة دي ما اتقرتش، جرب صورة تانية.";return}}
-    save([{title:title,text:document.getElementById("adText").value.trim(),img:img,date:new Date().toLocaleDateString("ar-EG")}].concat(ADS));
-  };
-
-  render();
-  if(!window.claude)return;
-  artifact=await claude.use("artifact");
-  var user=await claude.use("user");
-  canEdit=!!(artifact && user && await user.canEdit());
-  form.hidden=!canEdit; render();
+// الإعلانات: كل صف في الشيت (من الصف التاني) = إعلان. الأعمدة: العنوان، التفاصيل، الصورة
+window.showAds=function(res){
+  if(!res || res.status==="error" || !res.table)return;
+  var list=document.getElementById("adsList"); list.textContent="";
+  res.table.rows.forEach(function(row){
+    var v=[0,1,2].map(function(i){var c=row.c[i]; return c&&c.v!=null?String(c.f!=null?c.f:c.v).trim():""});
+    var title=v[0], text=v[1], id=(v[2].match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]+)/)||[])[1];
+    if(!title && !text && !id)return;
+    var card=document.createElement("article"); card.className="card";
+    if(id){var img=document.createElement("img"); img.alt=title; img.referrerPolicy="no-referrer";
+      img.onerror=function(){img.remove()}; img.src="https://drive.google.com/thumbnail?id="+id+"&sz=w1000"; card.appendChild(img)}
+    [["h3",title],["p",text]].forEach(function(x){if(x[1]){var n=document.createElement(x[0]); n.textContent=x[1]; card.appendChild(n)}});
+    list.appendChild(card);
+  });
+  document.getElementById("ads").hidden=!list.children.length;
+};
+(function(){
+  var sc=document.createElement("script");
+  sc.src="https://docs.google.com/spreadsheets/d/15G2kRe7eoCOmwTYJo9ksUIVnJRDDxJEHNlf5ftgQoAU/gviz/tq?headers=1&tqx=responseHandler:showAds&_="+Date.now();
+  document.body.appendChild(sc);
 })();
 </script>
 </body></html>
